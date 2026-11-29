@@ -87,3 +87,14 @@ module "invoices" {
 `terraform/secure-buckets/` uses the module twice. Checkov result: 36 passed, 0 failed, 6 skipped (3 documented skips per bucket, with reasons in the module).
 Tested with `apply` and `destroy` on LocalStack, and the result was checked with the AWS CLI: both buckets had the same protections.
 Trade-off: each module call creates its own KMS key. On real AWS, a key costs money, so a company might share one key per team.
+
+## Access review of my own lab user
+
+I did an access review of the IAM user I use for this lab (permission creep, least privilege on myself).
+
+- **Looked at what was really used:** IAM Access Advisor showed which services the user touched. Two inline policies (Access Analyzer, GuardDuty) allowed services that the organization blocks with an SCP, so they could never work. I removed them.
+- **Replaced a broad policy:** the old policy allowed `s3:*` and `cloudtrail:*` on all resources. The new policy (`terraform/iam-user-policy/`) names the actions my scripts need and limits S3 to my own buckets. Destructive actions (delete bucket, delete trail, create user) are not allowed.
+- **Tested before switching:** policy simulator checks (allowed vs implicitDeny), then my Bash check scripts ran fine on the real account with the new policy alone. A bucket-policy read that the old policy allowed now returns AccessDenied, which proves the old policy is detached.
+- **Effective permissions:** `simulate-principal-policy` showed `explicitDeny` for delete actions with `AllowedByOrganizations: false`, so the organization SCP also blocks them. Real power = identity policies minus organization denies. The new policy is a second wall (defense in depth).
+- **Checkov:** 9 passed, 0 failed, 1 documented skip (`*` is needed for discovery actions like list buckets and list users).
+- Not applied with Terraform: I created the policy by hand in the console, and the code is the reviewable version. Bucket names are variables, so no account IDs are in the repo.
