@@ -1,4 +1,5 @@
 # 1. The VPC itself
+#checkov:skip=CKV2_AWS_11:Flow logs cost money (CloudWatch Logs + storage). Not enabled in this cost-free lab; would be added for production.
 resource "aws_vpc" "this" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -15,6 +16,7 @@ resource "aws_internet_gateway" "this" {
 }
 
 # 3. Public subnets
+#checkov:skip=CKV_AWS_130:Public subnets exist to host internet-facing resources (ALB, bastion). Auto-assign public IP is intentional here; private subnets handle the rest.
 resource "aws_subnet" "public" {
   count = length(var.public_subnet_cidrs)
 
