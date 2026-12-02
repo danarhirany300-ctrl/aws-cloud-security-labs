@@ -16,6 +16,8 @@ Terraform code is scanned automatically by Checkov on every push (GitHub Actions
 | `python/` | `auto_fix_s3.py` | Uses boto3 to turn on "Block Public Access" for buckets automatically |
 | `terraform/s3-bucket/` | `main.tf` | Creates an S3 bucket with all public access blocked |
 | `terraform/secure-baseline/` | `main.tf` | S3 bucket plus a security group that allows SSH only from one IP |
+| `terraform/modules/vpc/` | — | Reusable VPC module: public/private subnets, internet gateway, route tables, optional NAT |
+| `terraform/vpc-baseline/` | `main.tf` | Uses the VPC module to create a lab VPC in us-east-2 |
 
 ## Why I built it
 
@@ -87,6 +89,18 @@ module "invoices" {
 `terraform/secure-buckets/` uses the module twice. Checkov result: 36 passed, 0 failed, 6 skipped (3 documented skips per bucket, with reasons in the module).
 Tested with `apply` and `destroy` on LocalStack, and the result was checked with the AWS CLI: both buckets had the same protections.
 Trade-off: each module call creates its own KMS key. On real AWS, a key costs money, so a company might share one key per team.
+
+## Reusable VPC module
+
+`terraform/modules/vpc/` is a Terraform module. A team gives a VPC name and gets:
+- 1 VPC with DNS hostnames enabled
+- Public + private subnets across 2 AZs
+- Internet Gateway + public route table
+- Private route table (no internet by default)
+- Optional NAT Gateway (off by default — costs ~$32/month on real AWS)
+- Default security group emptied (best practice)
+
+`terraform/vpc-baseline/` uses the module. Tested with `terraform plan`: 13 resources to add, 0 errors. Checkov passes after documented skips for public subnets and VPC flow logs (both are intentional in this lab).
 
 ## Access review of my own lab user
 
