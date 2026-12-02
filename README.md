@@ -98,3 +98,6 @@ I did an access review of the IAM user I use for this lab (permission creep, lea
 - **Effective permissions:** a first `simulate-principal-policy` run showed `explicitDeny` for delete actions. That was my mistake: I gave no region, so the organization region rule (only `us-east-2`) denied the request. With `--context-entries "ContextKeyName=aws:RequestedRegion,ContextKeyValues=us-east-2,ContextKeyType=string"`, delete actions are `implicitDeny`, so my narrow policy does not allow them. Lesson: a simulation must use the same context as the real request.
 - **Checkov:** 9 passed, 0 failed, 1 documented skip (`*` is needed for discovery actions like list buckets and list users).
 - Not applied with Terraform: I created the policy by hand in the console, and the code is the reviewable version. Bucket names are variables, so no account IDs are in the repo.
+
+## Prowler scan of a real account
+`docs/prowler-notes.md` has my Prowler scan of a real lab account: what I found, what I fixed (account-level S3 Block Public Access, verified by re-scan), and what I documented and left unchanged, with reasons.
